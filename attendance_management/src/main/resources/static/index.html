@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Attendance System</title>
+
+    <style>
+        table {
+            width: 90%;
+            margin-top: 15px;
+            border-collapse: collapse;
+        }
+
+        table, th, td {
+            border: 1px solid black;
+        }
+
+        th, td {
+            padding: 8px;
+            text-align: center;
+        }
+
+        input, select, button {
+            margin: 5px;
+            padding: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Student Registration</h2>
+
+<input id="studentName" placeholder="Name">
+<input id="matricNumber" placeholder="Matric Number">
+<input id="studentLevel" placeholder="Level">
+<button onclick="addStudent()">Add Student</button>
+
+<h2>Course Registration</h2>
+
+<input id="courseName" placeholder="Course Code">
+<input id="courseTitle" placeholder="Course Title">
+<button onclick="addCourse()">Add Course</button>
+
+<hr>
+
+<h2>Mark Attendance</h2>
+
+<select id="studentSelect"></select>
+<select id="courseSelect"></select>
+
+<button onclick="markAttendance('Present')">Present</button>
+<button onclick="markAttendance('Absent')">Absent</button>
+
+<hr>
+
+<h2>Students</h2>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Matric Number</th>
+            <th>Level</th>
+        </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+</table>
+
+<h2>Courses</h2>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Course Code</th>
+            <th>Course Title</th>
+        </tr>
+    </thead>
+    <tbody id="courseTable"></tbody>
+</table>
+
+<h2>Attendance Records</h2>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Student ID</th>
+            <th>Course ID</th>
+            <th>Status</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody id="attendanceTable"></tbody>
+</table>
+
+<script>
+
+const BASE_URL = "http://localhost:8080";
+
+/* ================= STUDENTS ================= */
+
+function addStudent() {
+    fetch(BASE_URL + "/students", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            name: document.getElementById("studentName").value,
+            matricNumber: document.getElementById("matricNumber").value,
+            level: document.getElementById("studentLevel").value
+        })
+    }).then(() => loadStudents());
+}
+
+function loadStudents() {
+    fetch(BASE_URL + "/students")
+    .then(res => res.json())
+    .then(data => {
+
+        let table = document.getElementById("studentTable");
+        let select = document.getElementById("studentSelect");
+
+        table.innerHTML = "";
+        select.innerHTML = "";
+
+        data.forEach(s => {
+
+            table.innerHTML += `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.name}</td>
+                    <td>${s.matricNumber}</td>
+                    <td>${s.level}</td>
+                </tr>
+            `;
+
+            select.innerHTML += `
+                <option value="${s.id}">
+                    ${s.name}
+                </option>
+            `;
+        });
+    });
+}
+
+/* ================= COURSES ================= */
+
+function addCourse() {
+    fetch(BASE_URL + "/courses", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            courseName: document.getElementById("courseName").value,
+            courseTitle: document.getElementById("courseTitle").value
+        })
+    }).then(() => loadCourses());
+}
+
+function loadCourses() {
+    fetch(BASE_URL + "/courses")
+    .then(res => res.json())
+    .then(data => {
+
+        let table = document.getElementById("courseTable");
+        let select = document.getElementById("courseSelect");
+
+        table.innerHTML = "";
+        select.innerHTML = "";
+
+        data.forEach(c => {
+
+            table.innerHTML += `
+                <tr>
+                    <td>${c.id}</td>
+                    <td>${c.courseName}</td>
+                    <td>${c.courseTitle}</td>
+                </tr>
+            `;
+
+            select.innerHTML += `
+                <option value="${c.id}">
+                    ${c.courseName}
+                </option>
+            `;
+        });
+    });
+}
+
+/* ================= ATTENDANCE ================= */
+
+function markAttendance(status) {
+
+    let studentId = document.getElementById("studentSelect").value;
+    let courseId = document.getElementById("courseSelect").value;
+
+    fetch(BASE_URL + "/attendance", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            studentId: studentId,
+            courseId: courseId,
+            present: status === "Present"
+        })
+    })
+    .then(res => res.json())
+    .then(() => {
+        loadAttendance();
+    });
+}
+
+function loadAttendance() {
+
+    fetch(BASE_URL + "/attendance")
+    .then(res => res.json())
+    .then(data => {
+
+        let table = document.getElementById("attendanceTable");
+        table.innerHTML = "";
+
+        data.forEach(a => {
+
+            table.innerHTML += `
+                <tr>
+                    <td>${a.id}</td>
+                    <td>${a.studentId}</td>
+                    <td>${a.courseId}</td>
+                    <td>${a.present ? "Present" : "Absent"}</td>
+                    <td>${a.date}</td>
+                </tr>
+            `;
+        });
+    });
+}
+
+/* ================= INIT ================= */
+
+loadStudents();
+loadCourses();
+loadAttendance();
+
+</script>
+
+</body>
+</html>
